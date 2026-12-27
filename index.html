@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.gold-api.com https://open.er-api.com https://finnhub.io https://api.mfapi.in; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0c0d">
+<title>My savings</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--ink:#fff;--soft:#c4c4c9;--line:#ffffff2e;--gold:#d9a32e;--sav:#f3efe4;--oth:#1fa694;
+ --glass:linear-gradient(145deg,#ffffff24,#ffffff0d 45%,#ffffff14);--tint:#12121466;--edge:#ffffff3d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wall{position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 60% at 50% -10%,#2b2b2e,#0000 70%),radial-gradient(90% 45% at 100% 105%,#1f1f22,#0000 70%),#0c0c0d}
+.glass{background:var(--glass),var(--tint);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--edge);border-bottom-color:#ffffff24;border-right-color:#ffffff24;border-radius:26px;box-shadow:inset 0 1px 0 #ffffff4d,0 10px 28px #0000004d}
+@media (prefers-reduced-transparency:reduce){.glass{background:#1e1e21;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.wrap{max-width:1100px;margin:auto;padding-inline:max(14px,3vw)}
+h1,h2,p{margin:0}h2{font-size:20px;font-weight:600;line-height:1.25}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:22px;background:none;cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.94)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.soft{color:var(--soft);font-size:14px}
+.page{display:grid;gap:14px;padding-block:18px 72px}
+
+.top{padding:22px 20px}
+.top h1{font-size:18px;font-weight:500}
+#total{font-size:clamp(42px,11.6vw,96px);font-weight:300;line-height:1.05;letter-spacing:-.03em;margin-top:10px;white-space:nowrap}
+#bar{display:flex;gap:3px;height:44px;margin-top:20px;border-radius:22px;overflow:hidden;background:#ffffff1f}
+#bar i{display:block;flex:0 0 0;transition:flex-grow .9s cubic-bezier(.2,.8,.2,1)}
+#key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+#key b{display:block;font-weight:600;font-size:clamp(14px,3.9vw,22px);line-height:1.3}
+#key span{font-size:14px}
+#key .n::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.rates{padding:16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+.rates .g,.rates .full{grid-column:1/-1}
+@media(min-width:700px){.rates{grid-template-columns:repeat(3,minmax(0,1fr))}.rates .g{grid-column:auto}}
+.gr{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#setg{padding:0 16px;font-size:14px;font-weight:500;background:#ffffff26;box-shadow:inset 0 1px 0 #ffffff40}
+.rates b{display:block;font-size:20px;font-weight:600}
+
+.graphs{display:grid;gap:14px}
+.graphs section{padding:20px}
+.gh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px}
+#rng{display:flex;padding:3px;border-radius:25px;background:#00000059}
+#rng button{padding:0 14px;font-size:15px;color:var(--soft)}
+#rng [aria-pressed=true]{background:#ffffff3d;color:#fff;font-weight:600;box-shadow:inset 0 1px 0 #ffffff59}
+#plot{position:relative;margin-top:10px;touch-action:pan-y}
+#svg{display:block;width:100%;height:230px;border-radius:10px}
+#svg text{fill:var(--soft);font-size:13px}
+#line.go{stroke-dasharray:1;animation:trace 1.1s ease-out backwards}
+#area.go{animation:fade .8s .5s backwards}
+#tip{position:absolute;top:0;background:#fff;color:#141416;border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.35;pointer-events:none;white-space:nowrap}
+#tip b{display:block;font-size:16px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}td{text-align:right}
+#hold{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px 32px}
+#hold div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+#hold span{overflow-wrap:anywhere}
+#hold i{grid-column:1/-1;height:12px;border-radius:0 6px 6px 0;min-width:3px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+
+main{display:grid;gap:30px;margin-top:18px}
+main header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-inline:6px}
+main h2{font-size:24px}
+.add{padding:0 20px;font-weight:600;border-radius:24px;flex:none}
+.paid{padding:4px 6px 0;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px;margin-top:12px}
+.row{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:16px}
+.row.in{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards}
+.ic{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:var(--c);color:#141416;font-size:14px;font-weight:600;box-shadow:inset 0 1px 0 #ffffffa6,inset 0 -8px 14px #0000002e}
+.nm b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.row .v{font-size:20px;font-weight:600}
+.ft{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--soft)}
+.e{display:flex;gap:6px}
+.e button{padding:0 13px;font-size:14px;font-weight:500;color:#fff;background:#ffffff26;box-shadow:inset 0 1px 0 #ffffff40}
+.e .d,.loss{color:#ff9a85}.gain{color:#9be39a}
+.none{padding:20px;margin-top:12px}
+
+dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;color:#fff;--tint:#1b1b1ee8}
+dialog::backdrop{background:#000000a6}
+dialog[open]{animation:pop .25s cubic-bezier(.2,.8,.2,1)}
+dialog h2{margin-bottom:14px}
+dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:14px}
+dialog input,dialog select{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 14px;font-size:17px;border:1px solid #ffffff80;border-radius:14px;background:#ffffff1f}
+option{background:#1e1e21;color:#fff}
+#prev{min-height:24px;margin-bottom:14px}
+.act{display:flex;gap:8px}.act button{padding:0 16px;font-weight:600;background:#ffffff26}
+.act .save{background:#fff;color:#141416;margin-left:auto;padding-inline:24px}
+.act #del{color:#ff9a85}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);--tint:#1b1b1ee8;padding:4px 6px 4px 18px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px)}
+#toast button{font-weight:600;padding:0 14px;color:var(--gold)}
+
+.load [data-n]{color:transparent!important;background:#ffffff59;border-radius:8px;animation:pulse .7s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.35}to{opacity:.9}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tools{display:flex;gap:6px}.tools button,#setg,#findb,#load2,#exp{padding:0 14px;font-size:14px;font-weight:500;background:#ffffff26;box-shadow:inset 0 1px 0 #ffffff40}
+.solid{background:#fff;color:#141416;font-weight:600;padding:0 20px}
+.start{padding:20px;display:grid;gap:12px;justify-items:start}
+h3{margin:22px 0 6px;font-size:17px;font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+#src{margin:0;padding:0;list-style:none;font-size:14px}#src li{padding:7px 0;border-top:1px solid var(--line)}
+#findb{margin-bottom:14px}
+#kform p{margin:-6px 0 12px}#set .act{margin-top:12px}
+.ft a{display:inline-block;padding:6px 0}
+button:disabled{opacity:.55;cursor:default}
+#src b{display:inline;font-size:14px}
+</style>
+</head>
+<body class="load">
+<div class="wall" aria-hidden="true"></div>
+<div class="page wrap">
+<header class="top glass">
+  <div class="gh"><h1>Overall savings</h1><div class="tools"><button id="refresh">Refresh</button><button id="setb">Settings</button></div></div>
+  <p id="total"><span data-n="total" data-f="inr"></span></p><span id="live" role="status"></span>
+  <p class="soft">About <span data-n="sgd" data-f="sgd"></span></p>
+  <div id="bar" aria-hidden="true"></div>
+  <div id="key"></div>
+</header>
+<section class="glass start" id="start" hidden><h2>Add your investments</h2><p>Load your investments file, or tap Add in any section below. Everything stays in this browser.</p><button class="solid" id="load1">Load my file</button></section>
+<section class="rates glass" aria-label="Rates used">
+  <div class="g gr"><div><span class="soft">Gold 24K in India, per gram</span><b><span data-n="rg" data-f="inr"></span></b></div><button id="setg" aria-label="Change gold rate">Change</button></div>
+  <div><span class="soft">1 Singapore dollar</span><b><span data-n="rs" data-f="rate"></span></b></div>
+  <div><span class="soft">1 US dollar</span><b><span data-n="ru" data-f="rate"></span></b></div>
+  <div class="full"><p id="stat" class="soft"></p><details><summary>Price sources</summary><ul id="src"></ul></details></div>
+</section>
+<div class="graphs">
+  <section class="glass" aria-labelledby="g1"><div class="gh"><h2 id="g1">Total over time</h2><div id="rng" role="group" aria-label="Time range"><button data-w="92" aria-pressed="false">3M</button><button data-w="183" aria-pressed="false">6M</button><button data-w="366" aria-pressed="true">1Y</button><button data-w="99999" aria-pressed="false">All</button></div></div>
+    <p class="soft" id="hmsg"></p>
+    <div id="plot"><svg id="svg" tabindex="0" role="img" aria-label="Line graph of total savings in INR. Use the left and right arrow keys to read each day."></svg><div id="tip" hidden></div></div>
+    <details id="htab"><summary>Show as a table</summary><table><tbody id="tbl"></tbody></table></details>
+  </section>
+  <section class="glass" aria-labelledby="g2"><h2 id="g2">Share of each holding</h2><p class="soft">Largest first, in the same colours as the split above</p><div id="hold"></div></section>
+</div>
+<main id="main"></main>
+</div>
+
+<dialog id="dlg" class="glass" aria-labelledby="dt"><form id="form" novalidate>
+  <h2 id="dt"></h2>
+  <label data-for="gold sav val us in unit">Name<input id="name" maxlength="80" autocomplete="off"></label>
+  <label id="lkind">How is it priced?<select id="kind"><option value="us">US stock (automatic)</option><option value="in">Indian fund (automatic)</option><option value="unit">Units and price (manual)</option><option value="val">Total value (manual)</option></select></label>
+  <label data-for="us">Stock ticker, such as NVDA<input id="tick" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <div data-for="in"><label>Find the fund by name<input id="find" autocomplete="off"></label><button type="button" id="findb">Search funds</button><label>Fund<select id="code"></select></label></div>
+  <label data-for="val unit">Currency<select id="cur"><option value="SGD">Singapore dollars (SGD)</option><option value="USD">US dollars (USD)</option><option value="INR">Indian rupees (INR)</option></select></label>
+  <label data-for="us in unit">Units you own<input id="qty" inputmode="decimal" autocomplete="off"></label>
+  <label data-for="unit">Price per unit<input id="px" inputmode="decimal" autocomplete="off"></label>
+  <label data-for="gold sav val rate"><span id="la"></span><input id="amt" inputmode="decimal" autocomplete="off"></label>
+  <label data-for="gold">Purity<select id="kar"><option value="24">24K (999)</option><option value="22">22K (916)</option><option value="18">18K (750)</option></select></label>
+  <label data-for="val us in unit">Total you paid, in <span id="pc">the same currency</span> (optional)<input id="cost" inputmode="decimal" autocomplete="off"></label>
+  <p id="prev" aria-live="polite"></p>
+  <div class="act"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="save" id="save">Save</button></div>
+</form></dialog>
+
+<dialog id="set" class="glass" aria-labelledby="st">
+  <h2 id="st">Settings</h2>
+  <form id="kform" novalidate><label>Finnhub key, for US stock prices<input id="fk" type="password" autocomplete="off" spellcheck="false"></label>
+  <p class="soft">Free from <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a>. It is kept in this browser only and left out of backups.</p>
+  <p id="kmsg" aria-live="polite"></p><button class="solid">Save key</button></form>
+  <h3>Backup</h3>
+  <p class="soft">Clearing browser data erases your entries, so save a backup now and then. Use it to move to another device too.</p>
+  <div class="act"><button type="button" id="exp">Save backup</button><button type="button" id="load2">Load a file</button></div>
+  <p id="bmsg" aria-live="polite"></p>
+  <div class="act" id="conf" hidden><button type="button" id="no">Keep mine</button><button type="button" id="yes">Replace</button></div>
+  <div class="act"><button type="button" class="save" id="done">Done</button></div>
+</dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="toast" class="glass" role="status" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const STORE='savings-v1',KEY='savings-finnhub-key';
+const CATS=[
+ {id:'gold',name:'Physical gold',c:'var(--gold)',unit:'Weight in grams'},
+ {id:'sav',name:'SGD savings',c:'var(--sav)',unit:'Amount in SGD'},
+ {id:'oth',name:'Other investments',c:'var(--oth)',unit:'Current value'}];
+const PURE={24:1,22:22/24,18:18/24};
+const KINDS=['us','in','unit','val'],CUR=['SGD','USD','INR'];
+// Starting rates, 27 Dec 2026. Replaced as soon as the live feeds answer.
+const RATES={oz:3636.99,ozAt:'2026-12-27',usdsgd:.769656,sgdinr:71.49359,fxAt:'2026-12-27'};
+// Indian 24K rate before GST divided by the converted world price, 28 Dec 2026: 12726 / 10861.9.
+const INDIA={f:1.17162,at:'2026-12-28'};
+
+// ---------- saved data ----------
+const pos=x=>{const n=Number(x);return Number.isFinite(n)&&n>0?n:undefined};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const isDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(new Date(s+'T00:00'));
+let uid=0;
+function cleanItem(x){
+ if(!x||!CATS.some(c=>c.id===x.cat))return null;
+ const i={id:++uid,cat:x.cat,name:String(x.name||'Unnamed').slice(0,80)};
+ if(x.cat!=='oth'){i.amt=pos(x.amt);if(!i.amt)return null;if(x.cat==='gold')i.k=PURE[x.k]?Number(x.k):24;return i}
+ i.kind=KINDS.includes(x.kind)?x.kind:'val';
+ i.cur=i.kind==='us'?'USD':i.kind==='in'?'INR':CUR.includes(x.cur)?x.cur:'SGD';
+ if(pos(x.cost))i.cost=pos(x.cost);
+ if(isDay(x.at))i.at=x.at;
+ if(i.kind==='val'){i.amt=pos(x.amt);return i.amt?i:null}
+ i.q=pos(x.q);i.px=pos(x.px);if(!i.q||!i.px)return null;
+ if(i.kind!=='unit'){i.sym=String(x.sym||'').toUpperCase();if(!(i.kind==='us'?/^[A-Z][A-Z.\-]{0,11}$/:/^\d{3,8}$/).test(i.sym))return null}
+ if(i.kind==='unit'&&typeof x.link==='string'&&/^https:\/\//.test(x.link))i.link=x.link;
+ return i;
+}
+function cleanState(x){
+ if(!x||!Array.isArray(x.items))return null;
+ const s={items:x.items.map(cleanItem).filter(Boolean),hist:{},mk:{...RATES}};
+ if(x.hist&&typeof x.hist==='object')for(const[k,v]of Object.entries(x.hist))if(isDay(k)&&pos(v))s.hist[k]=Math.round(v);
+ const m=x.mk||{};if(pos(m.oz)&&isDay(m.ozAt)){s.mk.oz=pos(m.oz);s.mk.ozAt=m.ozAt}
+ if(pos(m.usdsgd)&&pos(m.sgdinr)&&isDay(m.fxAt)){s.mk.usdsgd=pos(m.usdsgd);s.mk.sgdinr=pos(m.sgdinr);s.mk.fxAt=m.fxAt}
+ if(x.gf&&pos(x.gf.f)&&isDay(x.gf.at))s.gf={f:pos(x.gf.f),at:x.gf.at};
+ return s;
+}
+const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let S=null,canSave=true;
+try{S=cleanState(JSON.parse(read(STORE)))}catch(e){}
+S=S||{items:[],hist:{},mk:{...RATES}};
+let key=read(KEY)||'';
+const write=(k,v)=>{try{v===''?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch(e){return false}};
+function save(){canSave=write(STORE,JSON.stringify(S))}
+
+// ---------- money ----------
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const num=(n,d=2)=>Number(n).toLocaleString('en-IN',{maximumFractionDigits:d});
+const two={minimumFractionDigits:2,maximumFractionDigits:2};
+const MON={SGD:n=>'S$'+Number(n).toLocaleString('en-SG',Number.isInteger(n)?{}:two),USD:n=>'US$'+Number(n).toLocaleString('en-US',two),INR:n=>'₹'+Number(n).toLocaleString('en-IN',two)};
+const sg=MON.SGD;
+const spot=()=>S.mk.oz/31.1034768*S.mk.sgdinr/S.mk.usdsgd;
+const gf=()=>S.gf||INDIA;
+const g24=()=>spot()*gf().f;
+const rate=c=>c==='INR'?1:c==='USD'?S.mk.sgdinr/S.mk.usdsgd:S.mk.sgdinr;
+const own=i=>i.q&&i.px?i.q*i.px:i.amt;
+const val=i=>i.cat==='gold'?i.amt*PURE[i.k]*g24():own(i)*rate(i.cur||'SGD');
+const toSg=(n,c)=>n*rate(c)/S.mk.sgdinr;
+const sum=c=>S.items.filter(i=>i.cat===c).reduce((a,i)=>a+val(i),0);
+const total=()=>S.items.reduce((a,i)=>a+val(i),0);
+const D=s=>new Date(s+'T00:00');
+const dt=(s,y)=>D(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const lakh=n=>n>=1e7?'₹'+num(n/1e7)+' Cr':n>=1e5?'₹'+num(n/1e5)+' L':inr(n);
+
+// ---------- live prices ----------
+async function get(u){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch(u,{signal:c.signal,referrerPolicy:'no-referrer'});if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}
+}
+const must=x=>{const n=pos(x);if(!n)throw Error('no price');return n};
+const feeds={
+ async gold(){const j=await get('https://api.gold-api.com/price/XAU');return{px:must(j.price),at:iso(new Date(j.updatedAt||Date.now()))}},
+ async fx(){const j=await get('https://open.er-api.com/v6/latest/SGD');return{inr:must(j.rates?.INR),usd:must(j.rates?.USD),at:iso(new Date(j.time_last_update_unix*1000||Date.now()))}},
+ async us(s){if(!key){const e=Error('no key');e.nokey=true;throw e}
+  const j=await get(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(key)}`);return{px:must(j.c),at:iso(new Date(j.t*1000||Date.now()))}},
+ async in(s){const j=await get(`https://api.mfapi.in/mf/${encodeURIComponent(s)}/latest`),d=j.data?.[0]||j,m=/^(\d\d)-(\d\d)-(\d{4})$/.exec(d.date||'');
+  return{px:must(d.nav),at:m?`${m[3]}-${m[2]}-${m[1]}`:iso(new Date())}}
+};
+const st={gold:'',fx:'',us:'',in:''};let busy=false,again=false,last=0,lastFx=0,loading=true;
+const why=e=>e.nokey?'needs your free Finnhub key, in Settings':e.status===401||e.status===403?'the key was not accepted':e.status===429?'too many requests, try again in a minute':'price service could not be reached';
+const cap=s=>s[0].toUpperCase()+s.slice(1)+'.';
+async function refresh(){
+ if(busy){again=true;return}busy=true;$('refresh').disabled=true;$('refresh').textContent='Updating';
+ const core=[
+  feeds.gold().then(r=>{S.mk.oz=r.px;S.mk.ozAt=r.at;st.gold='ok'}).catch(e=>st.gold=why(e)),
+  Date.now()-lastFx<36e5?0:feeds.fx().then(r=>{S.mk.sgdinr=r.inr;S.mk.usdsgd=r.usd;S.mk.fxAt=r.at;st.fx='ok';lastFx=Date.now()}).catch(e=>st.fx=why(e))];
+ const each=k=>{const L=[...new Set(S.items.filter(i=>i.kind===k).map(i=>i.sym))],bad=[];let err;
+  return Promise.all(L.map(s=>feeds[k](s).then(r=>S.items.forEach(i=>{if(i.kind===k&&i.sym===s){i.px=r.px;i.at=r.at}})).catch(e=>{err=e;bad.push(s)})))
+   .then(()=>{st[k]=!L.length?'':!bad.length?'ok':bad.length===L.length?why(err):'no price for '+bad.join(', ')})};
+ const rest=[each('us'),each('in')];
+ await Promise.all(core);if(loading){loading=false;document.body.classList.remove('load')}draw();
+ await Promise.all(rest);last=Date.now();busy=false;$('refresh').disabled=false;$('refresh').textContent='Refresh';draw();
+ if(again){again=false;refresh()}
+}
+
+// ---------- number animation ----------
+const FMT={inr,sgd:n=>sg(Math.round(n)),rate:n=>'₹'+n.toFixed(2),pct:n=>Math.round(n)+'%'};
+const N=(k,v,f)=>`<span data-n="${k}" data-v="${v}" data-f="${f}"></span>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const shown={};let seen=new Set(),raf,end;
+$('bar').innerHTML=CATS.map(c=>`<i style="background:${c.c}"></i>`).join('');
+function count(){
+ cancelAnimationFrame(raf);clearTimeout(end);
+ const els=[...document.querySelectorAll('[data-n]')].map(e=>({e,k:e.dataset.n,to:Number(e.dataset.v),f:FMT[e.dataset.f]}));
+ if(loading){els.forEach(x=>x.e.textContent=x.f(x.to));return}
+ const set=(x,v)=>{shown[x.k]=v;x.e.textContent=x.f(v)};
+ const done=()=>{cancelAnimationFrame(raf);els.forEach(x=>set(x,x.to))};
+ if(calm.matches)return done();
+ els.forEach(x=>set(x,x.from=shown[x.k]??0));
+ const t0=performance.now(),L=900;
+ const step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/L)),q=1-(1-p)**4;els.forEach(x=>set(x,p<1?x.from+(x.to-x.from)*q:x.to));if(p<1)raf=requestAnimationFrame(step)};
+ raf=requestAnimationFrame(step);end=setTimeout(done,L+150);
+}
+
+// ---------- page ----------
+const pl=(d,c,f)=>`<span class="${d<0?'loss':'gain'}">${d<0?'Down':'Up'} ${f(Math.abs(d))} (${Math.abs(d/c*100).toFixed(1)}%)</span>`;
+function paid(){const L=S.items.filter(i=>i.cost);if(!L.length)return'';
+ const c=L.reduce((a,i)=>a+toSg(i.cost,i.cur),0),v=L.reduce((a,i)=>a+toSg(own(i),i.cur),0);
+ return`<p class="paid">In SGD: paid ${sg(c)}, worth ${sg(v)}<br>${pl(v-c,c,sg)}</p>`}
+const badge=i=>i.cat==='gold'?i.k+'K':i.cat==='sav'?'S$':i.kind==='us'?i.sym.slice(0,5):i.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function card(i){
+ const f=MON[i.cur||'SGD'],w=own(i),old=i.kind==='unit'&&i.at&&(Date.now()-D(i.at))/864e5>7;
+ const sub=i.q?`${num(i.q,4)} ${i.q===1?'unit':'units'} at ${i.kind==='us'?f(i.px):f(1).replace(/[\d.,]+/,'')+num(i.px,4)}`:'';
+ const lines=[i.cat==='gold'?num(i.amt)+' g':!i.cur||i.cur==='SGD'?sg(w):`${f(w)} = ${sg(toSg(w,i.cur))}`];
+ if(i.cost)lines.push(pl(w-i.cost,i.cost,f));
+ if(i.at)lines.push((i.kind==='val'?'Value':'Price')+' from '+dt(i.at)+(old?', update it':''));
+ if(i.link)lines.push(`<a href="${esc(i.link)}" target="_blank" rel="noopener">See today's official price</a>`);
+ return`<article class="row glass${seen.has(i.id)?'':' in'}"><span class="ic" aria-hidden="true">${esc(badge(i))}</span><div class="nm"><b>${esc(i.name)}</b><span class="soft">${sub}</span></div><span class="v">${N('i'+i.id,val(i),'inr')}</span>`+
+ `<div class="ft"><div>${lines.join('<br>')}</div><div class="e"><button data-ed="${i.id}" aria-label="Edit ${esc(i.name)}">Edit</button><button class="d" data-del="${i.id}" aria-label="Delete ${esc(i.name)}">Delete</button></div></div></article>`}
+function status(){
+ const bad=Object.values(st).filter(x=>x&&x!=='ok').length;
+ $('stat').textContent=(!canSave?'This browser is blocking storage, so entries will be lost when you close the page. ':'')+(loading?'Getting the latest prices.':bad?'Some prices did not update. Open Price sources to see which.':last?'All automatic prices updated at '+new Date(last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'.':'Updating prices.');
+ const line=(n,s,d)=>`<li><b>${n}</b>: ${s&&s!=='ok'?'<span class="loss">'+esc(s)+'</span>. Using the last saved price.':d}</li>`;
+ $('src').innerHTML=line('Gold',st.gold,`world price from <a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a>, ${dt(S.mk.ozAt)}, adjusted to the Indian rate of ${dt(gf().at,1)}`)+
+  line('Currencies',st.fx,`<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>, ${dt(S.mk.fxAt)}`)+
+  (S.items.some(i=>i.kind==='us')?line('US stocks',st.us,'<a href="https://finnhub.io" target="_blank" rel="noopener">Finnhub</a>'):'')+
+  (S.items.some(i=>i.kind==='in')?line('Indian mutual funds',st.in,'daily NAV from <a href="https://www.mfapi.in" target="_blank" rel="noopener">mfapi.in</a>'):'')+
+  (S.items.some(i=>i.kind==='unit'||i.kind==='val')?'<li><b>Entered by you</b>: these change only when you edit them</li>':'');
+}
+function draw(){
+ const t=total();
+ if(!loading&&S.items.length)S.hist[iso(new Date())]=Math.round(t);
+ save();
+ $('start').hidden=S.items.length>0;
+ const put=(k,v)=>document.querySelector(`[data-n="${k}"]`).dataset.v=v;
+ put('total',t);put('sgd',t/S.mk.sgdinr);put('rg',g24());put('rs',S.mk.sgdinr);put('ru',rate('USD'));
+ if(!loading)$('live').textContent='Total '+inr(t);
+ if(!loading)CATS.forEach((c,n)=>$('bar').children[n].style.flexGrow=t?sum(c.id)/t:0);
+ $('key').innerHTML=CATS.map(c=>`<div><span class="n" style="--c:${c.c}">${c.name}</span><b>${N('k'+c.id,sum(c.id),'inr')}</b><span class="soft">${N('p'+c.id,t?sum(c.id)/t*100:0,'pct')}</span></div>`).join('');
+ $('main').innerHTML=CATS.map(c=>{const L=S.items.filter(i=>i.cat===c.id);
+  return`<section style="--c:${c.c}"><header><h2>${c.name}</h2><button class="add glass" data-add="${c.id}" aria-label="Add to ${c.name}">Add</button></header>`+(c.id==='oth'?paid():'')+
+  (L.length?`<div class="cards">${L.map(card).join('')}</div>`:'<p class="none glass">Nothing here yet. Tap Add to enter your first one.</p>')+'</section>'}).join('');
+ seen=new Set(S.items.map(i=>i.id));
+ status();count();graphs();
+}
+
+// ---------- graphs ----------
+let days=366,pts=[],cur=-1,X=null,Y;
+const G={l:62,r:14,t:16,b:30,h:230};
+function graph(go){
+ const from=Date.now()-days*864e5;
+ pts=Object.entries(S.hist).filter(([d])=>D(d)>=from).sort((a,b)=>a[0]<b[0]?-1:1).map(([d,v])=>({d,v}));
+ const few=pts.length<2;$('plot').hidden=$('htab').hidden=few;
+ $('hmsg').textContent=few?'Your graph starts building from today. It adds one point for each day you open this page.':'One point for each day you opened this page. Touch the graph to see any day.';
+ if(few){X=null;return}
+ const w=$('svg').clientWidth;if(!w)return;
+ let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
+ const raw=(hi-lo||hi*.02||1)/3,m=10**Math.floor(Math.log10(raw)),stp=[1,2,5,10].map(x=>x*m).find(x=>x>=raw);
+ lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;if(hi===lo)hi+=stp;
+ const e=pts.length-1,t0=+D(pts[0].d),t1=+D(pts[e].d);
+ X=i=>G.l+(D(pts[i].d)-t0)/(t1-t0)*(w-G.l-G.r);Y=v=>G.h-G.b-(v-lo)/(hi-lo)*(G.h-G.b-G.t);
+ let o='';for(let v=lo;v<=hi+stp/2;v+=stp)o+=`<line x1="${G.l}" x2="${w-G.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${G.l-8}" y="${Y(v)+4}" text-anchor="end">${lakh(v)}</text>`;
+ o+=`<text x="${X(0)}" y="${G.h-8}">${dt(pts[0].d)}</text><text x="${X(e)}" y="${G.h-8}" text-anchor="end">${dt(pts[e].d)}</text>`;
+ const path='M'+pts.map((p,i)=>X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join('L'),c=go?'class="go"':'';
+ $('svg').innerHTML=o+`<path id="area" ${c} d="${path}L${X(e)} ${G.h-G.b}L${X(0)} ${G.h-G.b}Z" fill="var(--gold)" fill-opacity=".14"/><path id="line" ${c} pathLength="1" d="${path}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(e)}" cy="${Y(pts[e].v)}" r="5" fill="var(--gold)" stroke="var(--bg)" stroke-width="2"/><g id="cross" visibility="hidden"><line y1="${G.t}" y2="${G.h-G.b}" stroke="#fff"/><circle r="5" fill="#fff" stroke="var(--bg)" stroke-width="2"/></g>`;
+ $('tbl').innerHTML=pts.slice(-60).reverse().map(p=>`<tr><th scope="row">${dt(p.d,1)}</th><td>${inr(p.v)}</td></tr>`).join('');
+ point(-1);
+}
+function point(i){
+ cur=i;const g=$('cross');if(!g||!X)return;
+ $('tip').hidden=i<0;g.setAttribute('visibility',i<0?'hidden':'visible');if(i<0)return;
+ const p=pts[i],x=X(i);g.children[0].setAttribute('x1',x);g.children[0].setAttribute('x2',x);g.children[1].setAttribute('cx',x);g.children[1].setAttribute('cy',Y(p.v));
+ $('tip').innerHTML=`<b>${inr(p.v)}</b>${dt(p.d,1)}`;
+ const tw=$('tip').offsetWidth,w=$('svg').clientWidth;$('tip').style.left=(x+12+tw>w?Math.max(0,x-12-tw):x+12)+'px';
+}
+const near=e=>{if(!X)return;const x=e.clientX-$('svg').getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(X(i)-x)<Math.abs(X(b)-x))b=i});point(b)};
+$('svg').addEventListener('pointermove',near);$('svg').addEventListener('pointerdown',near);
+$('svg').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')point(-1)});
+$('svg').addEventListener('blur',()=>point(-1));
+$('svg').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k||!X)return;e.preventDefault();point(cur<0?pts.length-1:Math.max(0,Math.min(pts.length-1,cur+k)))});
+$('rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;days=Number(b.dataset.w);[...$('rng').children].forEach(x=>x.setAttribute('aria-pressed',x===b));graph(true)});
+const wide={};
+function holdings(){
+ const t=total(),L=S.items.map(i=>({i,v:val(i)})).sort((a,b)=>b.v-a.v),mx=L[0]?.v||1;
+ $('hold').innerHTML=L.map(({i,v})=>`<div><span>${esc(i.name)}</span><b>${(v/t*100).toFixed(1)}%</b><i data-k="${i.id}" style="background:${CATS.find(c=>c.id===i.cat).c};width:${wide[i.id]??0}%"></i></div>`).join('')||'<p class="soft">Add a holding to see it here.</p>';
+ $('hold').offsetWidth;
+ L.forEach(({i,v})=>{wide[i.id]=v/mx*100;$('hold').querySelector(`[data-k="${i.id}"]`).style.width=wide[i.id]+'%'});
+}
+let first=true;
+function graphs(){if(loading)return;graph(first);first=false;holdings()}
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('svg').clientWidth;if(w&&w!==lastW){lastW=w;if(!first)graph()}});ro.observe($('svg'));
+
+// ---------- add and edit ----------
+let ed=null; // {cat,id}
+const kindNow=()=>ed.cat==='oth'?$('kind').value:ed.cat;
+const curNow=()=>({us:'USD',in:'INR'})[kindNow()]||(ed.cat==='oth'?$('cur').value:'SGD');
+const n=id=>{const s=$(id).value.replace(/[,\s]/g,'');return s===''?undefined:pos(s)};
+function fields(){
+ const k=kindNow();document.querySelectorAll('[data-for]').forEach(e=>e.hidden=!e.dataset.for.split(' ').includes(k));
+ $('lkind').hidden=ed.cat!=='oth';$('pc').textContent=curNow();
+}
+function open(cat,i={}){
+ ed={cat,id:i.id};const c=CATS.find(x=>x.id===cat);
+ $('dt').textContent=cat==='rate'?'Gold rate in India':(i.id?'Edit ':'Add to ')+c.name.replace(/^[PO]/,m=>m.toLowerCase());
+ $('la').textContent=cat==='rate'?'24K rate per gram, in INR':c.unit;
+ $('name').value=i.name??'';$('kind').value=i.kind||'us';$('tick').value=i.kind==='us'?i.sym:'';
+ $('code').replaceChildren(new Option(i.kind==='in'?i.name+' ('+i.sym+')':'Search for your fund first',i.kind==='in'?i.sym:''));$('find').value='';
+ $('cur').value=i.cur||'SGD';$('qty').value=i.q??'';$('px').value=i.px??'';$('amt').value=i.amt??'';$('kar').value=i.k??22;$('cost').value=i.cost??'';
+ $('del').hidden=!i.id;$('save').disabled=false;fields();preview();$('dlg').showModal();
+}
+function preview(){
+ const k=kindNow(),a=n('amt'),q=n('qty'),p=n('px');let m='';
+ if(k==='rate')m=a?'22K becomes '+inr(a*22/24)+' per gram. It then follows the world price each day.':'';
+ else if(k==='us'||k==='in')m='The price is looked up when you save.';
+ else{const w=k==='unit'?(q&&p?q*p:0):a,c=curNow();if(w)m='Worth '+inr(k==='gold'?w*PURE[$('kar').value]*g24():w*rate(c))+(k!=='gold'&&c!=='SGD'?' or '+sg(toSg(w,c)):'')+' today'}
+ $('prev').textContent=m;
+}
+$('form').addEventListener('input',()=>{fields();preview()});
+$('findb').onclick=async()=>{
+ const q=$('find').value.trim();if(q.length<3){$('prev').textContent='Type at least 3 letters of the fund name.';return}
+ $('prev').textContent='Searching.';
+ try{const L=await get('https://api.mfapi.in/mf/search?q='+encodeURIComponent(q));
+  if(!L.length)throw 0;$('code').replaceChildren(...L.slice(0,60).map(f=>new Option(f.schemeName,f.schemeCode)));$('prev').textContent='Found '+L.length+'. Choose yours, checking Direct or Regular plan.'}
+ catch(e){$('prev').textContent=e===0?'No fund found. Try fewer words.':'Fund search could not be reached. Try again.'}
+};
+$('form').addEventListener('submit',async e=>{e.preventDefault();
+ const k=kindNow(),say=(m,f)=>{$('prev').textContent=m;$('save').disabled=false;if(f)$(f).focus()};
+ if(k==='rate'){const a=n('amt');if(!a)return say('Enter a number above 0.','amt');S.gf={f:a/spot(),at:iso(new Date())};$('dlg').close();return draw()}
+ const old=S.items.find(x=>x.id===ed.id),i={cat:ed.cat,name:$('name').value.trim()};
+ if(ed.cat!=='oth'){i.amt=n('amt');if(!i.amt)return say('Enter a number above 0.','amt');if(k==='gold')i.k=Number($('kar').value)}
+ else{
+  i.kind=k;i.cur=curNow();if($('cost').value.trim()&&!n('cost'))return say('Enter what you paid as a number, or leave it empty.','cost');i.cost=n('cost');i.at=iso(new Date());
+  if(k==='val'){i.amt=n('amt');if(!i.amt)return say('Enter a number above 0.','amt')}
+  else{i.q=n('qty');if(!i.q)return say('Enter how many units you own.','qty')}
+  if(k==='unit'){i.px=n('px');if(!i.px)return say('Enter the price of one unit.','px');if(old?.link)i.link=old.link;if(old&&old.px===i.px&&old.at)i.at=old.at}
+  if(k==='us'||k==='in'){
+   i.sym=k==='us'?$('tick').value.trim().toUpperCase():$('code').value;
+   if(!i.sym)return say(k==='us'?'Enter the stock ticker.':'Search for your fund and choose it.',k==='us'?'tick':'find');
+   if(old&&old.kind===k&&old.sym===i.sym){i.px=old.px;i.at=old.at}
+   else{const me=ed;$('save').disabled=true;$('prev').textContent='Looking up the price.';
+    try{const r=await feeds[k](i.sym);i.px=r.px;i.at=r.at}catch(x){if(ed!==me)return;return say(x.message==='no price'?'No price found for '+i.sym+'. Check it is right.':cap(why(x)))}
+    if(ed!==me)return;}
+   if(!i.name)i.name=k==='us'?i.sym:$('code').selectedOptions[0].text;
+  }
+ }
+ i.name=i.name||CATS.find(c=>c.id===ed.cat).name;
+ const c=cleanItem(i);if(!c)return say('Something is missing. Check each box.');
+ if(old){c.id=old.id;S.items[S.items.indexOf(old)]=c}else S.items.push(c);
+ $('dlg').close();draw()});
+$('setg').onclick=()=>open('rate',{amt:Math.round(g24())});
+$('cancel').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{ed=null});
+let gone=null,tm;
+function remove(id){const x=S.items.findIndex(i=>i.id===id);if(x<0)return;gone=[x,S.items.splice(x,1)[0]];draw();
+ $('tmsg').textContent='Deleted '+gone[1].name;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
+$('del').onclick=()=>{const id=ed.id;$('dlg').close();remove(id)};
+$('undo').onclick=()=>{if(gone)S.items.splice(gone[0],0,gone[1]);gone=null;$('toast').hidden=true;draw()};
+$('main').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),r=e.target.closest('[data-ed]'),d=e.target.closest('[data-del]');
+ if(d){const id=Number(d.dataset.del),w=d.closest('.row');if(w.dataset.out)return;
+  if(calm.matches)remove(id);
+  else{w.dataset.out=1;w.style.overflow='hidden';const h=w.offsetHeight+'px';w.animate([{height:h,opacity:1},{height:h,opacity:0,transform:'translateX(40px)',offset:.55},{height:0,opacity:0,padding:0,transform:'translateX(40px)'}],{duration:320,easing:'ease-out',fill:'forwards'});setTimeout(()=>remove(id),310)}}
+ if(a)open(a.dataset.add);
+ if(r){const i=S.items.find(x=>x.id===Number(r.dataset.ed));if(i)open(i.cat,i)}});
+
+// ---------- settings and backup ----------
+let next=null;
+$('setb').onclick=()=>{$('fk').value=key;$('kmsg').textContent=$('bmsg').textContent='';$('conf').hidden=true;$('set').showModal()};
+$('done').onclick=()=>$('set').close();
+$('kform').addEventListener('submit',async e=>{e.preventDefault();key=$('fk').value.trim();write(KEY,key);
+ if(!key){$('kmsg').textContent='Key removed.';return}
+ $('kmsg').textContent='Checking the key.';
+ try{await feeds.us('AAPL');$('kmsg').textContent='Key works. Updating your stock prices.';refresh()}catch(x){$('kmsg').textContent=cap(why(x))}});
+$('exp').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.href=u;a.download='investments-backup-'+iso(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$('bmsg').textContent='Backup saved to your downloads. Keep it private.'};
+$('load1').onclick=$('load2').onclick=()=>$('file').click();
+function take(){const mk=S.mk;S=next;if(last||mk.fxAt>=S.mk.fxAt)S.mk=mk;next=null;gone=null;$('conf').hidden=true;if($('set').open)$('set').close();draw();refresh()}
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+ let s=null,raw=0;try{const j=JSON.parse(await f.text());raw=j.items?.length||0;s=cleanState(j)}catch(e){}
+ if(!s||!s.items.length){if(!$('set').open)$('setb').click();$('bmsg').textContent='That file has no investments this page can read. Nothing was changed.';return}
+ next=s;if(!S.items.length&&raw===s.items.length)return take();
+ if(!$('set').open)$('setb').click();
+ $('bmsg').textContent=`Replace your ${S.items.length} entries with ${s.items.length} from this file?`+(raw>s.items.length?` ${raw-s.items.length} could not be read.`:'');$('conf').hidden=false};
+$('yes').onclick=()=>{if(next)take()};
+$('no').onclick=()=>{next=null;$('conf').hidden=true;$('bmsg').textContent='Kept your entries.'};
+
+// ---------- start ----------
+$('refresh').onclick=refresh;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)refresh()});
+setInterval(()=>{if(!document.hidden&&Date.now()-last>9e5)refresh()},6e4);
+draw();refresh();
+}
+</script>
+</body>
+</html>
